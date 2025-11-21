@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>MDE Indicator Lookup</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <style>
+         :root {
+            --bg-blue: #eef6ff;
+            --border-blue: #7aa7ff;
+            --accent-blue: #2f7bf6;
+            --accent-green: #26a269;
+            --accent-red: #e64545;
+            --text-main: #1f2933;
+            --text-muted: #6b7785;
+            --card-bg: #ffffff;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #e2f0ff, #f5fbff);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+            max-width: 960px;
+            width: 100%;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        
+        .card-header {
+            text-align: center;
+        }
+        
+        .card-header h1 {
+            margin: 0 0 4px;
+            font-size: 1.4rem;
+        }
+        
+        .card-header p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .content {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .upload-area {
+            flex: 1 1 260px;
+            border: 2px dashed var(--border-blue);
+            border-radius: 12px;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            background: var(--bg-blue);
+            position: relative;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--accent-blue);
+            background: #d9e7ff;
+        }
+        
+        .upload-inner {
+            pointer-events: none;
+        }
+        
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            color: var(--accent-blue);
+        }
+        
+        .upload-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .upload-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .right-panel {
+            flex: 1 1 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+        
+        .status-list {
+            flex: 1;
+            border-radius: 12px;
+            padding: 12px 10px;
+            background: #f8fafc;
+            overflow: hidden;
+        }
+        
+        .status-bar {
+            height: 8px;
+            border-radius: 999px;
+            margin: 6px 0;
+            background: #e5e7eb;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .status-bar-inner {
+            height: 100%;
+            border-radius: inherit;
+            width: 0;
+            transition: width 0.4s ease;
+        }
+        
+        .status-bar-inner.found {
+            background: var(--accent-green);
+        }
+        
+        .status-bar-inner.not-found {
+            background: var(--accent-red);
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        .status-label {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        button {
+            border: none;
+            border-radius: 999px;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--accent-blue);
+            color: #fff;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.2s ease;
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35);
+        }
+        
+        button.secondary {
+            background: #e5e7eb;
+            color: var(--text-main);
+            box-shadow: none;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(37, 99, 235, 0.45);
+        }
+        
+        .badge {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: var(--accent-blue);
+        }
+        
+        .upload-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        
+        .stats-summary {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        
+        @media (max-width: 720px) {
+            .card {
+                padding: 16px;
+            }
+            .content {
+                flex-direction: column;
+            }
+            .upload-area {
+                min-height: 180px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="card-header">
+            <h1>Upload content</h1>
+            <p>Drag &amp; drop your Defender indicator CSV, then export hashes found or not found in Microsoft’s database.</p>
+        </div>
+
+        <div class="content">
+            <!-- Upload box -->
+            <div class="upload-area" id="drop-zone">
+                <div class="upload-inner">
+                    <div class="upload-icon">☁️</div>
+                    <div class="upload-title">Drag and drop files</div>
+                    <div class="upload-subtitle">or click here to browse</div>
+                    <div class="upload-hint" style="margin-top:8px;">Accepted format: CSV exported from Defender indicator list.</div>
+                </div>
+                <input type="file" id="file-input" class="file-input" accept=".csv" />
+            </div>
+
+            <!-- Right panel: status & buttons -->
+            <div class="right-panel">
+                <div class="status-list">
+                    <div class="stats-summary" id="stats-summary">
+                        No file processed yet.
+                    </div>
+
+                    <div style="margin-top:10px;">
+                        <div class="status-item">
+                            <span class="status-label">Found in Microsoft DB</span>
+                            <span><span id="found-count">0</span> items</span>
+                        </div>
+                        <div class="status-bar">
+                            <div class="status-bar-inner found" id="found-bar"></div>
+                        </div>
+
+                        <div class="status-item">
+                            <span class="status-label">Not found / error</span>
+                            <span><span id="not-found-count">0</span> items</span>
+                        </div>
+                        <div class="status-bar">
+                            <div class="status-bar-inner not-found" id="not-found-bar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button id="export-found-btn" disabled>
+            ⬇ Export found
+          </button>
+                    <button id="export-not-found-btn" class="secondary" disabled>
+            ⬇ Export not found
+          </button>
+                    <span class="badge" id="status-badge">Waiting for upload…</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById("drop-zone");
+        const fileInput = document.getElementById("file-input");
+        const exportFoundBtn = document.getElementById("export-found-btn");
+        const exportNotFoundBtn = document.getElementById("export-not-found-btn");
+        const foundCountEl = document.getElementById("found-count");
+        const notFoundCountEl = document.getElementById("not-found-count");
+        const foundBar = document.getElementById("found-bar");
+        const notFoundBar = document.getElementById("not-found-bar");
+        const statsSummary = document.getElementById("stats-summary");
+        const statusBadge = document.getElementById("status-badge");
+
+        const BACKEND_BASE = "http://localhost:8000";
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ["dragenter", "dragover", "dragleave", "drop"].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        ["dragenter", "dragover"].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add("dragover"), false);
+        });
+
+        ["dragleave", "drop"].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove("dragover"), false);
+        });
+
+        dropZone.addEventListener("click", () => fileInput.click());
+        dropZone.addEventListener("drop", handleDrop);
+        fileInput.addEventListener("change", () => {
+            if (fileInput.files[0]) {
+                uploadFile(fileInput.files[0]);
+            }
+        });
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files && files[0]) {
+                uploadFile(files[0]);
+            }
+        }
+
+        async function uploadFile(file) {
+            if (!file.name.toLowerCase().endsWith(".csv")) {
+                alert("Please upload a .csv file.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            statusBadge.textContent = "Processing…";
+            statusBadge.style.background = "#fee2e2";
+            statusBadge.style.color = "#b91c1c";
+            exportFoundBtn.disabled = true;
+            exportNotFoundBtn.disabled = true;
+
+            try {
+                const resp = await fetch(`${BACKEND_BASE}/upload-indicators`, {
+                    method: "POST",
+                    body: formData,
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    throw new Error(err.detail || `Upload failed: ${resp.status}`);
+                }
+
+                const data = await resp.json();
+                const total = data.total || 0;
+                const found = data.found || 0;
+                const notFound = data.not_found || 0;
+
+                foundCountEl.textContent = found;
+                notFoundCountEl.textContent = notFound;
+
+                const totalForBar = Math.max(total, 1);
+                foundBar.style.width = `${(found / totalForBar) * 100}%`;
+                notFoundBar.style.width = `${(notFound / totalForBar) * 100}%`;
+
+                statsSummary.textContent = `Processed ${total} indicator(s): ${found} found in Microsoft DB, ${notFound} not found or errored.`;
+
+                exportFoundBtn.disabled = found === 0;
+                exportNotFoundBtn.disabled = notFound === 0;
+
+                statusBadge.textContent = "Ready to export";
+                statusBadge.style.background = "#dcfce7";
+                statusBadge.style.color = "#166534";
+            } catch (err) {
+                console.error(err);
+                alert(err.message || "Upload failed");
+                statusBadge.textContent = "Error";
+                statusBadge.style.background = "#fee2e2";
+                statusBadge.style.color = "#b91c1c";
+            }
+        }
+
+        exportFoundBtn.addEventListener("click", () => {
+            window.location.href = `${BACKEND_BASE}/export-found`;
+        });
+
+        exportNotFoundBtn.addEventListener("click", () => {
+            window.location.href = `${BACKEND_BASE}/export-not-found`;
+        });
+    </script>
+</body>
+
+</html>
